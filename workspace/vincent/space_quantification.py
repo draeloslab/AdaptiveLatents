@@ -88,8 +88,7 @@ ax.legend()
 # %% distance to final offline SVD over time
 fig, axs = plt.subplots(ncols=2, figsize=(10,5))
 
-# Originally these were grassmann and frobenius but those aren't implemented methods in column_space_distance()?
-for ax, column_space_method in zip(axs, ['angles', 'aligned_diff']):
+for ax, column_space_method in zip(axs, ['grassmann', 'frobenius']):
     for name, Q_series in [('proSVD', pro.log['Q']), ('offline SVD', offline_svds)]:
         distances = [column_space_distance(Q_t, offline_svd_Q, method=column_space_method) for Q_t in Q_series]
         t = [Q_t.t for Q_t in Q_series]
