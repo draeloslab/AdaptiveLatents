@@ -58,10 +58,13 @@ for i in range(k,len(A)):
 
     offline_svds.append(ArrayWithTime(offline_svd_Q, t=i))
 
+offline_plss = []
+for i in range(k,len(A)):
+    u, s, vh = np.linalg.svd(A[:i].T @ B[:i], full_matrices=False)
+    offline_pls_U = u[:,:k]
+    offline_pls_V = vh[:k].T
 
-u, s, vh = np.linalg.svd(A.T @ B, full_matrices=False)
-offline_pls_U = u[:,:k]
-offline_pls_V = vh[:k].T
+    offline_plss.append(ArrayWithTime(offline_pls_U, t=i))
 
 # %% generate random subspaces to compare to
 # We aren't doing a formal permuation test here, but we're comparing to a similar null distriubtion
@@ -113,26 +116,29 @@ ax.set_xlabel('distance metric')
 ax.set_ylabel('density')
 ax.legend()
 
-# %% distance to final offline PLS over time
-fig, axs = plt.subplots(ncols=2, figsize=(10,5))
+# # %% distance to final offline PLS over time
+# fig, axs = plt.subplots(ncols=2, figsize=(10,5))
 
-for ax, column_space_method in zip(axs, ['angles', 'aligned_diff']):
-    for name, Q_series in [('proSVD', pro.log['Q']), ('offline SVD', offline_svds)]:
-        distances = [column_space_distance(Q_t, offline_pls_U, method=column_space_method) for Q_t in Q_series]
-        t = [Q_t.t for Q_t in Q_series]
-        ax.plot(t, distances, label=name)
+# for ax, column_space_method in zip(axs, ['grassmann', 'frobenius']):
+#     for name, Q_series in [('proPLS', pls.log['u']), ('offline PLS', offline_plss)]:
+#         distances = [column_space_distance(Q_t, offline_pls_U, method=column_space_method) for Q_t in Q_series]
+#         t = [Q_t.t for Q_t in Q_series]
+#         ax.plot(t, distances, label=name)
 
-    ax.axhline(column_space_distance(offline_pls_U, offline_pls_U), color='k', linestyle='-')
+#     ax.axhline(column_space_distance(offline_pls_U, offline_pls_U), color='k', linestyle='-')
 
-    ax.set_title(f'Distance to final offline PLS ({column_space_method})')
-    ax.set_xlabel('sample in dataset')
-    ax.set_ylabel('distance')
-ax.legend()
+#     ax.set_title(f'Distance to final offline PLS ({column_space_method})')
+#     ax.set_xlabel('sample in dataset')
+#     ax.set_ylabel('distance')
+# ax.legend()
 
 # %% stability over time for proSVD and proPLS
 fig, axs = plt.subplots(ncols=2, figsize=(10,5))
 pls.plot_space_stability(axs[0])
 pro.plot_Q_stability(axs[1])
+
+# %% Frobenius distance between adjacent u and Q matrices in time for proPLS and proSVD
+
 
 # %% principle angles between proSVD and proPLS spaces (in degrees)
 angle = principle_angles(pls.u, pro.Q)
