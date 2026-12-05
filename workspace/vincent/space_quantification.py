@@ -41,7 +41,7 @@ pro.offline_run_on(A)
 prosvd_residual_objective(A, pro.Q)
 
 # %% train proPLS
-pls = proPLS(k=k, log_level=2)
+pls = proPLS(k=k-1, log_level=2)
 pls.offline_run_on([A,B])
 
 pls_residual_objective(A, B, pls.u, pls.vh.T)
@@ -137,14 +137,59 @@ fig, axs = plt.subplots(ncols=2, figsize=(10,5))
 pls.plot_space_stability(axs[0])
 pro.plot_Q_stability(axs[1])
 
-# %% Frobenius distance between adjacent u and Q matrices in time for proPLS and proSVD
+# %% Frobenius and Grassmann distance between adjacent u and Q matrices in time for proPLS and proSVD
+proQs = pro.log['Q']
+plsus = pls.log['u']
+distQs = np.zeros(len(proQs)-1)
+distus = np.full(len(plsus)-1,np.nan)
+grassDistQs = np.zeros(len(proQs)-1)
+grassDistus = np.zeros(len(plsus)-1)
+for i in range(1,len(proQs)):
+    distQs[i-1] = column_space_distance(proQs[i-1],proQs[i],method="frobenius")
+    grassDistQs[i-1] = column_space_distance(proQs[i-1],proQs[i])
+for i in range(1,len(plsus)):
+    distus[i-1] = column_space_distance(plsus[i-1],plsus[i],method="frobenius")
+    grassDistus[i-1] = column_space_distance(plsus[i-1],plsus[i], override_ortho_check=True) # Apparently not orthonormal
 
+# %% Frobenius and Grassmann distance for offline SVD and PLS
+distOfflineSVDs = np.zeros(len(offline_svds)-1)
+distOfflineUs = np.zeros(len(offline_svds)-1)
+grassDistOfflineSVDs = np.zeros(len(offline_svds)-1)
+grassDistOfflineUs = np.zeros(len(offline_svds)-1)
+for i in range(1,len(offline_svds)):
+    distOfflineSVDs[i-1] = column_space_distance(offline_svds[i-1],offline_svds[i],method="frobenius")
+    grassDistOfflineSVDs[i-1] = column_space_distance(offline_svds[i-1],offline_svds[i])
+# for i in range(1,len(offline_pls_U)):
+#     distOfflineUs[i-1] = column_space_distance(np.reshape(offline_pls_U[i-1],(-1,1)),np.reshape(offline_pls_U[i],(-1,1)),method="frobenius")
+#     grassDistOfflineUs[i-1] = column_space_distance(offline_pls_U[i-1],offline_pls_U[i])
+
+print(distQs)
+fig, axs = plt.subplots(ncols=2, figsize=(10,5))
+axs[0].scatter(distQs, grassDistQs)
+axs[0].set_title("Scatter of distance between adjacent Qs for proSVD")
+axs[0].set_xlabel("Frobenius Distance")
+axs[0].set_ylabel("Grassmann Distance")
+axs[1].scatter(distOfflineSVDs, grassDistOfflineSVDs)
+axs[1].set_title("Scatter of distance between adjacent Qs for offline SVD")
+axs[1].set_xlabel("Frobenius Distance")
+axs[1].set_ylabel("Grassmann Distance")
+
+fig, axs = plt.subplots(ncols=2, figsize=(10,5))
+axs[0].scatter(distus, grassDistus)
+axs[0].set_title("Scatter of distance between adjacent Us for proPLS")
+axs[0].set_xlabel("Frobenius Distance")
+axs[0].set_ylabel("Grassmann Distance")
+axs[1].scatter(distOfflineUs, grassDistOfflineUs)
+axs[1].set_title("Scatter of distance between adjacent Us for offline PLS")
+axs[1].set_xlabel("Frobenius Distance")
+axs[1].set_ylabel("Grassmann Distance")
 
 # %% principle angles between proSVD and proPLS spaces (in degrees)
 angle = principle_angles(pls.u, pro.Q)
 print("Angles:", angle * (360/(2*np.pi)))
+print("Grassmann:",grassDistus)
+print("Frobenius:",distus)
 plt.show()
-
 # %% histogram of the objective value of all the spaces for proSVD's variance objective function
 
 # %% something about proSVD's variance objective function over time
