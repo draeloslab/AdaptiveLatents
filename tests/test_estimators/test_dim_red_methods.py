@@ -164,3 +164,29 @@ class TestProPLS:
         assert column_space_distance(pls.u, x_common_basis) < 0.155
 
         pls.get_distance_from_subspace_over_time(x_common_basis)
+
+    def test_does_not_thrash(self, rng):
+        high_d = (10, 9)
+        n_points = 50
+        common_d = 1
+
+        X = rng.normal(size=(n_points, high_d[0]))
+        Y = rng.normal(size=(n_points, high_d[1]))
+
+        snr = 100
+        common = rng.normal(size=(n_points, common_d))
+        Y[:, :common_d] = (snr * common + rng.normal(size=(n_points, common_d))) / np.sqrt(1 + snr ** 2)
+        X[:, :common_d] = (snr * common + rng.normal(size=(n_points, common_d))) / np.sqrt(1 + snr ** 2)
+
+
+        pls = proPLS(k=1, log_level=2)
+
+        pls.offline_run_on([X, Y])
+
+        for old, new in zip(pls.log['u'], pls.log['u'][1:]):
+            assert np.allclose(column_space_distance(old, new, 'frobenius'), column_space_distance(old, new, 'aligned_diff'))
+
+
+        for old, new in zip(pls.log['vh'], pls.log['vh'][1:]):
+            old, new = old.T, new.T
+            assert np.allclose(column_space_distance(old, new, 'frobenius'), column_space_distance(old, new, 'aligned_diff'))

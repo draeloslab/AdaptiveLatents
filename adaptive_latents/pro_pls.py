@@ -63,11 +63,11 @@ class BaseProPLS:
         vh_new = vh_rotation[:self.k] @ vh_new
 
         # align the new svd to the previous u and vh matrices with orthogonal procrustes
-        temp = np.linalg.svd(u_new[:self.k])  # `u_new[:self.k] == u_new.T @ self.u`
+        temp = np.linalg.svd(u_rotation[:self.k,:self.k].T)  # == u_new.T @ self.u
         u_stabilizing_rotation = temp[0] @ temp[2]
         self.u = u_new @ u_stabilizing_rotation
 
-        temp = np.linalg.svd(vh_new[:, :self.k])  # `vh_new[:, :self.k] == vh_new @ self.vh.T`
+        temp = np.linalg.svd(vh_rotation[:self.k, :self.k])  # == vh_new @ self.vh.T
         vh_stabilizing_rotation = temp[2].T @ temp[0].T
         self.vh = vh_stabilizing_rotation @ vh_new
 
