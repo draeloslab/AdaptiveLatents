@@ -8,19 +8,32 @@ from scipy.signal import convolve2d, correlate2d
 from skimage.feature import peak_local_max
 from tqdm import tqdm
 from adaptive_latents.utils import rotation_matrix
+rng = np.random.default_rng(0)
 
 # %%
-d = Gardner22Dataset()
+d = Gardner22Dataset(sub_dataset_identifier=1, bin_width=0.03)
 
 # %%
 d.neural_data.shape
 # %%
 pos, fr = ArrayWithTime.align_indices(d.position, d.neural_data)
+
+# %%
+fr.shape, (fr.t[-1] - fr.t[0])/60/60
+
 # %%
 i = 11
 s = fr[:, i] > 0
 plt.scatter(pos[s, 0], pos[s, 1], c=fr[s, i], s=1)
 plt.axis('equal')
+
+# %%
+fig, axs = plt.subplots(ncols=4, nrows=4, constrained_layout=True)
+for ax, i in zip(axs.flatten(), rng.integers(0, 100, size=axs.size)):
+    s = fr[:, i] > 0
+    ax.scatter(pos[s, 0], pos[s, 1], c=fr[s, i], s=1)
+    ax.axis('equal')
+
 # %%
 i = 17
 s = fr[:, i] > 0
@@ -68,9 +81,8 @@ u_2 = np.array([1, np.sqrt(3)]) / 2
 u_3 = np.array([-1, np.sqrt(3)]) / 2
 basis = np.column_stack([u_1, u_2, u_3])
 
-rotation_matrix = np.array([[np.cos(rotation), -np.sin(rotation)], [np.sin(rotation), np.cos(rotation)]])
 
-rotated_basis = -rotation_matrix @ basis
+rotated_basis = rotation_matrix(rotation) @ basis
 
 plt.scatter(pos[s, 0], pos[s, 1], c=fr[s, i], s=1)
 j = np.argmax(fr[s, i])
@@ -83,8 +95,7 @@ def embed(position, scale_m, rotation):
     u_2 = np.array([1, np.sqrt(3)]) / 2
     u_3 = np.array([-1, np.sqrt(3)]) / 2
     basis = np.column_stack([u_1, u_2, u_3])
-    rotation_matrix = np.array([[np.cos(rotation), -np.sin(rotation)], [np.sin(rotation), np.cos(rotation)]])
-    phases = position @ rotation_matrix @ basis * 2*np.pi/scale_m
+    phases = position @ rotation_matrix(rotation) @ basis * 2*np.pi/scale_m
     embedding = np.column_stack([np.cos(phases), np.sin(phases)])
     return embedding
 
@@ -92,9 +103,9 @@ embedding = embed(pos, scale_m, rotation)
 
 # %%
 
-alternate_scales = np.linspace(0, 2*2*np.pi/scale_m, 50)
-alternate_rotations = np.linspace(0, np.pi/3, 50)
-
+alternate_scales = np.linspace(0, 2*2*np.pi/scale_m, 3)
+alternate_rotations = np.linspace(0, np.pi/3, 3)
+# %%
 scores = []
 scales = []
 rotations = []
@@ -137,6 +148,10 @@ scales = np.asarray(scales)
 scores = np.asarray(scores)
 np.savez('/home/jgould/Downloads/scale_rotation_scores.npz', scales=scales, rotations=rotations, scores=scores)
 # %%
+data = np.load('/home/jgould/Downloads/scale_rotation_scores.npz')
+scales = data['scales']
+rotations = data['rotations']
+scores = data['scores']
 
 # %%
 score_grid = np.log(np.asarray(scores).reshape(len(alternate_rotations), len(alternate_scales)))
@@ -196,8 +211,7 @@ axs[3].set_title('Scale vs rotation, polar stretched')
 #%%
 r = np.squeeze(rotations[best_score])
 
-rotation = np.array([[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]])
-phases = pos @ rotation @ basis * scales[best_score]
+phases = pos @ rotation_matrix(r) @ basis * scales[best_score]
 scale_embedding = np.column_stack([np.cos(phases), np.sin(phases)])
 scale_embedding = scale_embedding
 
@@ -206,7 +220,7 @@ reg.fit(scale_embedding, fr)
 fr_hat = reg.predict(scale_embedding)
 
 #%%
-i = 12
+i = 21
 fig, axs = plt.subplots(ncols=2)
 s = fr[:, i] > 0
 axs[0].scatter(pos[s, 0], pos[s, 1], c=fr[s, i], s=1)
@@ -217,6 +231,8 @@ axs[1].scatter(pos[s, 0], pos[s, 1], c=fr_hat[s, i], s=1)
 
 for ax in axs:
     ax.axis('equal')
+
+
 
 #%%
 
@@ -241,3 +257,27 @@ axs[1].scatter(pos[s, 0], pos[s, 1], c=fr_hat[s], s=1)
 
 for ax in axs:
     ax.axis('equal')
+#%%
+from functools import partial
+import jax.numpy as jnp
+import jax
+
+
+def jax_rotation_matrix(theta):
+    return jnp.array([[jnp.cos(theta), -jnp.sin(theta)],
+              [jnp.sin(theta), jnp.cos(theta)]])
+# @jax.jit
+# @(partial(jax.value_and_grad, argnums=(0, 1,2)))
+def score(rotation, scale, beta):
+    phases = pos @ jax_rotation_matrix(rotation) @ basis * scale
+    embedding = jnp.column_stack([jnp.cos(phases), jnp.sin(phases), jnp.ones(phases.shape[0])])
+    lam = embedding @ beta
+    print(f"{fr.shape = }")
+    print(f"{lam.shape = }")
+    return (fr * lam - jnp.exp(lam)).sum()
+
+
+beta = jnp.ones((7, 1))
+rotation = 0.
+scale = 1.
+value, grad = score(rotation, scale, beta)
