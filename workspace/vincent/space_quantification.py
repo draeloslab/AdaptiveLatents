@@ -75,14 +75,13 @@ for _ in range(1000): # feel free to use more, the histogram will be smoother
     Q_null = special_ortho_group.rvs(random_state=rng,dim=A.shape[1])[:, :k]
     Q_nulls.append(Q_null)
 
-
 # %% distance to offline SVD
 fig, ax = plt.subplots()
-ax.axvline(column_space_distance(offline_svd_Q, offline_svd_Q), color='k', linestyle='-', label='self distance')
+ax.axvline(column_space_distance(offline_svd_Q, offline_svd_Q, method="grassmann"), color='k', linestyle='-', label='self distance')
 
-ax.hist([column_space_distance(Q_null, offline_svd_Q) for Q_null in Q_nulls], bins=100, density=True, label='random subspaces')
-ax.axvline(column_space_distance(pro.Q, offline_svd_Q), color='r', linestyle='-', label='proSVD')
-ax.axvline(column_space_distance(pls.u, offline_svd_Q), color='r', linestyle='--', label='proPLS')
+ax.hist([column_space_distance(Q_null, offline_svd_Q, method="grassmann") for Q_null in Q_nulls], bins=100, density=True, label='random subspaces')
+ax.axvline(column_space_distance(pro.Q, offline_svd_Q, method="grassmann"), color='r', linestyle='-', label='proSVD')
+ax.axvline(column_space_distance(pls.u, offline_svd_Q, method="grassmann"), color='r', linestyle='--', label='proPLS')
 ax.set_title('Grassmannian distance to offline SVD column space')
 ax.set_xlabel('distance metric')
 ax.set_ylabel('density')
@@ -106,11 +105,11 @@ ax.legend()
 
 # %% distance to offline PLS
 fig, ax = plt.subplots()
-ax.axvline(column_space_distance(offline_pls_U, offline_pls_U), color='k', linestyle='-', label='self distance')
+ax.axvline(column_space_distance(offline_pls_U, offline_pls_U, method="grassmann"), color='k', linestyle='-', label='self distance')
 
-ax.hist([column_space_distance(Q_null, offline_pls_U) for Q_null in Q_nulls], bins=100, density=True, label='random subspaces')
-ax.axvline(column_space_distance(pro.Q, offline_pls_U), color='r', linestyle='-', label='proSVD')
-ax.axvline(column_space_distance(pls.u, offline_pls_U), color='r', linestyle='--', label='proPLS')
+ax.hist([column_space_distance(Q_null, offline_pls_U, method="grassmann") for Q_null in Q_nulls], bins=100, density=True, label='random subspaces')
+ax.axvline(column_space_distance(pro.Q, offline_pls_U, method="grassmann"), color='r', linestyle='-', label='proSVD')
+ax.axvline(column_space_distance(pls.u, offline_pls_U, method="grassmann"), color='r', linestyle='--', label='proPLS')
 ax.set_title('Grassmannian distance to offline PLS column space')
 ax.set_xlabel('distance metric')
 ax.set_ylabel('density')
