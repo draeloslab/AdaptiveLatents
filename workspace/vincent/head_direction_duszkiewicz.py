@@ -16,7 +16,7 @@ rng = np.random.default_rng(0)
 # Mouse 4 - proPLS can't find a ring
 # Mouse 8 - proPLS finds a nice ring
 # Mouse 1 - proPLS finds a nice ring
-data = Duszkiewicz26Dataset(4, bin_width=0.03)
+data = Duszkiewicz26Dataset(9, bin_width=0.03)
 nd = data.neural_data # (######, 185) I think means 185 neurons?
 hd = data.head_direction # (######, 1) so an angle
 pos = data.position # should be x and y position? so (######, 2)

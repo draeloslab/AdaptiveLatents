@@ -116,21 +116,21 @@ ax.set_xlabel('distance metric')
 ax.set_ylabel('density')
 ax.legend()
 
-# # %% distance to final offline PLS over time
-# fig, axs = plt.subplots(ncols=2, figsize=(10,5))
+# %% distance to final offline PLS over time
+fig, axs = plt.subplots(ncols=2, figsize=(10,5))
 
-# for ax, column_space_method in zip(axs, ['grassmann', 'frobenius']):
-#     for name, Q_series in [('proPLS', pls.log['u']), ('offline PLS', offline_plss)]:
-#         distances = [column_space_distance(Q_t, offline_pls_U, method=column_space_method) for Q_t in Q_series]
-#         t = [Q_t.t for Q_t in Q_series]
-#         ax.plot(t, distances, label=name)
+for ax, column_space_method in zip(axs, ['grassmann', 'frobenius']):
+    for name, Q_series in [('proPLS', pls.log['u']), ('offline PLS', offline_plss)]:
+        distances = [column_space_distance(Q_t, offline_pls_U, method=column_space_method) for Q_t in Q_series]
+        t = [Q_t.t for Q_t in Q_series]
+        ax.plot(t, distances, label=name)
 
-#     ax.axhline(column_space_distance(offline_pls_U, offline_pls_U), color='k', linestyle='-')
+    ax.axhline(column_space_distance(offline_pls_U, offline_pls_U), color='k', linestyle='-')
 
-#     ax.set_title(f'Distance to final offline PLS ({column_space_method})')
-#     ax.set_xlabel('sample in dataset')
-#     ax.set_ylabel('distance')
-# ax.legend()
+    ax.set_title(f'Distance to final offline PLS ({column_space_method})')
+    ax.set_xlabel('sample in dataset')
+    ax.set_ylabel('distance')
+ax.legend()
 
 # %% stability over time for proSVD and proPLS
 fig, axs = plt.subplots(ncols=2, figsize=(10,5))
@@ -159,9 +159,9 @@ grassDistOfflineUs = np.zeros(len(offline_svds)-1)
 for i in range(1,len(offline_svds)):
     distOfflineSVDs[i-1] = column_space_distance(offline_svds[i-1],offline_svds[i],method="frobenius")
     grassDistOfflineSVDs[i-1] = column_space_distance(offline_svds[i-1],offline_svds[i])
-# for i in range(1,len(offline_pls_U)):
-#     distOfflineUs[i-1] = column_space_distance(np.reshape(offline_pls_U[i-1],(-1,1)),np.reshape(offline_pls_U[i],(-1,1)),method="frobenius")
-#     grassDistOfflineUs[i-1] = column_space_distance(offline_pls_U[i-1],offline_pls_U[i])
+for i in range(1,len(offline_pls_U)):
+    distOfflineUs[i-1] = column_space_distance(offline_plss[i-1],offline_plss[i],method="frobenius")
+    grassDistOfflineUs[i-1] = column_space_distance(offline_plss[i-1],offline_plss[i])
 
 print(distQs)
 fig, axs = plt.subplots(ncols=2, figsize=(10,5))
@@ -187,16 +187,59 @@ axs[1].set_ylabel("Grassmann Distance")
 # %% principle angles between proSVD and proPLS spaces (in degrees)
 angle = principle_angles(pls.u, pro.Q)
 print("Angles:", angle * (360/(2*np.pi)))
-print("Grassmann:",grassDistus)
-print("Frobenius:",distus)
-plt.show()
+
 # %% histogram of the objective value of all the spaces for proSVD's variance objective function
+svdVarObj = prosvd_variance_objective(A,pro.Q) # TODO: Why histogram?
 
 # %% something about proSVD's variance objective function over time
+svdVarObjs = np.zeros(len(proQs))
+svdResidObjs = np.zeros(len(proQs))
+for i in range(0,len(proQs)):
+    svdVarObjs[i] = prosvd_variance_objective(A,proQs[i])
+    svdResidObjs[i] = prosvd_residual_objective(A,proQs[i])
+fig, ax = plt.subplots()
+ax.plot(range(0,len(proQs)),svdVarObjs)
+ax.set_title("proSVD Variance Objective")
+ax.set_xlabel("Time")
+ax.set_ylabel("Variance Objective Value")
+
+fig, ax = plt.subplots()
+ax.plot(range(0,len(proQs)),svdResidObjs)
+ax.set_title("proSVD Residual Objective")
+ax.set_xlabel("Time")
+ax.set_ylabel("Residual Objective Value")
 
 # %% I'm interested in proSVD's two objective functions; please make a scatterplot of their values against each other
+fig, ax = plt.subplots()
+ax.scatter(svdVarObjs,svdResidObjs)
+ax.set_title("proSVD Variance v. Residual Objective")
+ax.set_xlabel("Variance Objective Value")
+ax.set_ylabel("Residual Objective Value")
 
 # %% histogram of the objective value of all the spaces for proPLS's variance objective function
 # To evaluate some of the spaces, you'll need to choose a V; both  offline_pls_V and pls.vh.T are valid choices.
+plsVarObjs = np.zeros(len(plsus))
+plsResidObjs = np.zeros(len(plsus))
+for i in range(0,len(plsus)):
+    plsVarObjs[i] = pls_variance_objective(A,B,plsus[i],pls.vh.T)
+    plsResidObjs[i] = pls_residual_objective(A,B,plsus[i],pls.vh.T)
+fig, ax = plt.subplots()
+ax.plot(range(0,len(plsus)),plsVarObjs)
+ax.set_title("proPLS Variance Objective")
+ax.set_xlabel("Time")
+ax.set_ylabel("Variance Objective Value")
+
+fig, ax = plt.subplots()
+ax.plot(range(0,len(plsus)),plsResidObjs)
+ax.set_title("proPLS Residual Objective")
+ax.set_xlabel("Time")
+ax.set_ylabel("Residual Objective Value")
+
+fig,ax = plt.subplots()
+ax.scatter(plsVarObjs, plsResidObjs)
+ax.set_title("proPLS Variance v. Residual Objective")
+ax.set_xlabel("Variance Objective Value")
+ax.set_ylabel("Residual Objective Value")
+plt.show()
 
 # %% feel free to add any missing analyses here; once you've run this on the synthetic data, run it on the real data
